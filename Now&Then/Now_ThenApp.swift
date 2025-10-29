@@ -8,7 +8,7 @@
 import SwiftUI
 
 @main
-struct Now_ThenApp: App {
+struct NowThenApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView()
