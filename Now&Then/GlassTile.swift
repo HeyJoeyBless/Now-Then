@@ -36,20 +36,28 @@ struct GlassTile: View {
     private var shimmerOverlay: some View {
         GeometryReader { geo in
             let size = geo.size
+            let diagonal = sqrt(size.width * size.width + size.height * size.height)
+            
             LinearGradient(
-                gradient: Gradient(colors: [
-                    Color.white.opacity(0.0),
-                    Color.white.opacity(0.35),
-                    Color.white.opacity(0.0)
+                gradient: Gradient(stops: [
+                    .init(color: Color.white.opacity(0.0), location: 0.0),
+                    .init(color: Color.white.opacity(0.0), location: 0.3),
+                    .init(color: Color.white.opacity(0.4), location: 0.5),
+                    .init(color: Color.white.opacity(0.0), location: 0.7),
+                    .init(color: Color.white.opacity(0.0), location: 1.0)
                 ]),
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )
-            .frame(width: size.width * 0.8)
-            .rotationEffect(.degrees(20))
-            .offset(x: animateShimmer ? size.width : -size.width, y: 0)
+            .frame(width: diagonal * 0.6)
+            .rotationEffect(.degrees(-45))
+            .offset(
+                x: animateShimmer ? diagonal : -diagonal,
+                y: animateShimmer ? diagonal : -diagonal
+            )
+            .blur(radius: 20)
             .animation(
-                Animation.linear(duration: 1.4)
+                Animation.linear(duration: 2.0)
                     .repeatForever(autoreverses: false),
                 value: animateShimmer
             )
@@ -67,7 +75,10 @@ struct GlassTile: View {
     .padding()
     .background(
         LinearGradient(
-            gradient: Gradient(colors: [Color(red: 0.824, green: 0.749, blue: 1.471), .gray]),
+            gradient: Gradient(colors: [
+                Color(red: 0.310, green: 0.749, blue: 0.0),  // #4FBF00 - vibrant green
+                Color(red: 0.2, green: 0.6, blue: 0.1)      // Darker green shade
+            ]),
             startPoint: .trailing,
             endPoint: .bottom
         )

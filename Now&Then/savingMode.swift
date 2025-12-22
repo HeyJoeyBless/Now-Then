@@ -55,9 +55,31 @@ struct Memory: Identifiable, Codable {
     
     private func loadImageFromPath(_ path: String) -> UIImage? {
         let imageURL = URL(fileURLWithPath: path)
-        guard let data = try? Data(contentsOf: imageURL),
-              let image = UIImage(data: data) else { return nil }
-        return image
+        
+        // Check if file exists
+        guard FileManager.default.fileExists(atPath: path) else {
+            #if DEBUG
+            print("⚠️ Image file does not exist at path: \(path)")
+            #endif
+            return nil
+        }
+        
+        // Try to load the image data
+        do {
+            let data = try Data(contentsOf: imageURL)
+            guard let image = UIImage(data: data) else {
+                #if DEBUG
+                print("⚠️ Failed to create UIImage from data at path: \(path)")
+                #endif
+                return nil
+            }
+            return image
+        } catch {
+            #if DEBUG
+            print("⚠️ Error loading image from path \(path): \(error.localizedDescription)")
+            #endif
+            return nil
+        }
     }
 }
 
