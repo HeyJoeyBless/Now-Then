@@ -10,7 +10,7 @@ import SwiftUI
 struct MemoriesListView: View {
     @StateObject private var storageManager = PersistentStorageManager.shared
     @State private var showingColorPicker = false
-    @AppStorage("backgroundColor") private var backgroundColorHex: String = "4FBF00"
+    @AppStorage("backgroundColor") private var backgroundColorHex: String = "808080"
     
     
     // Background color from hex
@@ -50,14 +50,14 @@ struct MemoriesListView: View {
                     VStack(spacing: 16) {
                         Image(systemName: "photo.on.rectangle")
                             .font(.system(size: 60))
-                            .foregroundColor(secondaryTextColor)
+                            .foregroundColor(.white)
                         Text("No Memories Yet")
                             .font(.title2)
                             .fontWeight(.semibold)
-                            .foregroundColor(primaryTextColor)
+                            .foregroundColor(.accentColor)
                         Text("Create your first memory from the Home tab")
                             .font(.subheadline)
-                            .foregroundColor(secondaryTextColor)
+                            .foregroundColor(.white)
                             .multilineTextAlignment(.center)
                     }
                     .padding()
@@ -154,14 +154,14 @@ struct MemoryTileRow: View {
             VStack(spacing: 4) {
                 Text(memory.title.isEmpty ? "Untitled Memory" : memory.title)
                     .font(.system(size: 17, weight: .semibold))
-                    .foregroundColor(primaryTextColor)
+                    .foregroundColor(.accentColor)
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
                     .frame(maxWidth: .infinity, alignment: .center)
                 
                 Text(memory.date.formatted(date: .abbreviated, time: .omitted))
                     .font(.system(size: 13))
-                    .foregroundColor(secondaryTextColor)
+                    .foregroundColor(.white)
                     .lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .center)
             }
@@ -174,7 +174,7 @@ struct MemoryTileRow: View {
 struct MemoryDetailView: View {
     let memory: Memory
     @State private var showingNow = false
-    @AppStorage("backgroundColor") private var backgroundColorHex: String = "4FBF00"
+    @AppStorage("backgroundColor") private var backgroundColorHex: String = "808080"
     
     private var backgroundColor: Color {
         Color(hex: backgroundColorHex)
@@ -221,11 +221,11 @@ struct MemoryDetailView: View {
                             Text(memory.title)
                                 .font(.largeTitle)
                                 .fontWeight(.bold)
-                                .foregroundColor(primaryTextColor)
+                                .foregroundColor(.white)
                         }
                         Text(memory.date.formatted(date: .abbreviated, time: .omitted))
                             .font(.subheadline)
-                            .foregroundColor(secondaryTextColor)
+                            .foregroundColor(.white)
                     }
                     .padding(.top)
                     
@@ -301,7 +301,7 @@ struct MemoryDetailView: View {
                                     )
                                 Text(showingNow ? "NOW" : "THEN")
                                     .font(.system(size: 12, weight: .semibold))
-                                    .foregroundColor(primaryTextColor)
+                                    .foregroundColor(.white)
                             }
                             .padding(.horizontal, 12)
                             .padding(.vertical, 6)
@@ -318,14 +318,14 @@ struct MemoryDetailView: View {
                             if !memory.nowText.isEmpty {
                                 Text(memory.nowText)
                                     .font(.body)
-                                    .foregroundColor(primaryTextColor)
+                                    .foregroundColor(.white)
                                     .multilineTextAlignment(.center)
                             }
                         } else {
                             if !memory.thenText.isEmpty {
                                 Text(memory.thenText)
                                     .font(.body)
-                                    .foregroundColor(primaryTextColor)
+                                    .foregroundColor(.white)
                                     .multilineTextAlignment(.center)
                             }
                         }
@@ -589,7 +589,7 @@ struct MemoryCardView: View {
 struct FinalMemoryView: View {
     let memory: Memory
     @State private var showingNow = false
-    @AppStorage("backgroundColor") private var backgroundColorHex: String = "4FBF00"
+    @AppStorage("backgroundColor") private var backgroundColorHex: String = "808080"
     
     // Background color from hex
     private var backgroundColor: Color {
@@ -760,7 +760,7 @@ extension Color {
         case 8: // ARGB (32-bit)
             (a, r, g, b) = (int >> 24, int >> 16 & 0xFF, int >> 8 & 0xFF, int & 0xFF)
         default:
-            (a, r, g, b) = (255, 79, 191, 0) // Default to #4FBF00
+            (a, r, g, b) = (255, 128, 128, 128) // Default to #808080 (Stone Gray)
         }
         
         self.init(

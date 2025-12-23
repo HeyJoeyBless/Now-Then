@@ -11,18 +11,19 @@ struct BackgroundColorPickerView: View {
     @Binding var selectedColorHex: String
     @Environment(\.dismiss) var dismiss
     
-    // Predefined color options
+    // Predefined color options - Brand colors first
     let colorOptions: [(name: String, hex: String)] = [
-        ("Green (Default)", "4FBF00"),
-        ("Blue", "007AFF"),
-        ("Purple", "AF52DE"),
-        ("Pink", "FF2D55"),
-        ("Orange", "FF9500"),
-        ("Teal", "5AC8FA"),
-        ("Indigo", "5856D6"),
-        ("Red", "FF3B30"),
-        ("White", "FFFFFF"),
-        ("Black", "000000"),
+        ("Stone Gray (Default)", "808080"),
+        ("Thenly Gold", "F5A623"),
+        ("Warm Amber", "FFAA00"),
+        ("Sunset Orange", "FF8C42"),
+        ("Slate Gray", "6B6B6B"),
+        ("Charcoal", "4A4A4A"),
+        ("Deep Navy", "2C3E50"),
+        ("Midnight", "1A1A2E"),
+        ("Soft Cream", "F5F0E6"),
+        ("Pure White", "FFFFFF"),
+        ("True Black", "000000"),
     ]
     
     var body: some View {

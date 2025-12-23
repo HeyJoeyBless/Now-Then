@@ -31,7 +31,7 @@ struct ContentView: View {
 struct HomeView: View {
     @StateObject private var storageManager = PersistentStorageManager.shared
     @State private var showingMemoryCreator = false
-    @AppStorage("backgroundColor") private var backgroundColorHex: String = "4FBF00"
+    @AppStorage("backgroundColor") private var backgroundColorHex: String = "808080"
     
     // Background color from hex
     private var backgroundColor: Color {
@@ -65,15 +65,19 @@ struct HomeView: View {
                     VStack(spacing: 24) {
                         // App Title
                         VStack(spacing: 8) {
-                            Text("Thenly")
-                                .font(.system(size: 42, weight: .bold))
-                                .foregroundColor(primaryTextColor)
+                           
+                            
+                            Image(.logo)
+                                .resizable()
+                                .frame(width: 350, height: 300)
+                                .padding(.top, -30)
+                                .padding(.bottom, -50)
                             
                             Text("Capture your memories")
                                 .font(.subheadline)
-                                .foregroundColor(secondaryTextColor)
+                                .foregroundColor(.white)
                         }
-                        .padding(.top, 40)
+                        .padding(.top, 20)
                         
                         // Create Memory Button
                         Button(action: {
@@ -99,7 +103,7 @@ struct HomeView: View {
                                 Text("Your Memories")
                                     .font(.title2)
                                     .fontWeight(.semibold)
-                                    .foregroundColor(primaryTextColor)
+                                    .foregroundColor(.accentColor)
                                 
                                 HStack(spacing: 30) {
                                     StatCard(
@@ -141,7 +145,7 @@ struct StatCard: View {
     let icon: String
     let count: Int
     let label: String
-    @AppStorage("backgroundColor") private var backgroundColorHex: String = "4FBF00"
+    @AppStorage("backgroundColor") private var backgroundColorHex: String = "808080"
     
     // Background color from hex
     private var backgroundColor: Color {
@@ -161,14 +165,14 @@ struct StatCard: View {
         VStack(spacing: 8) {
             Image(systemName: icon)
                 .font(.title2)
-                .foregroundColor(primaryTextColor)
+                .foregroundColor(.white)
             Text("\(count)")
                 .font(.title)
                 .fontWeight(.bold)
-                .foregroundColor(primaryTextColor)
+                .foregroundColor(.accentColor)
             Text(label)
                 .font(.caption)
-                .foregroundColor(secondaryTextColor)
+                .foregroundColor(.white)
         }
         .frame(maxWidth: .infinity)
         .padding()

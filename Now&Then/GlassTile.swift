@@ -76,11 +76,11 @@ struct GlassTile: View {
     .background(
         LinearGradient(
             gradient: Gradient(colors: [
-                Color(red: 0.310, green: 0.749, blue: 0.0),  // #4FBF00 - vibrant green
-                Color(red: 0.2, green: 0.6, blue: 0.1)      // Darker green shade
+                Color(red: 0.50, green: 0.50, blue: 0.50),  // #808080 - Stone Gray
+                Color(red: 0.40, green: 0.40, blue: 0.40)  // Darker shade
             ]),
-            startPoint: .trailing,
-            endPoint: .bottom
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
         )
         .ignoresSafeArea()
     )
