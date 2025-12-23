@@ -62,30 +62,33 @@ struct MemoriesListView: View {
                     }
                     .padding()
                 } else {
-                    let showScrollWheel = sortedMemories.count > 1
-                    
-                    // Main scroll view for all memories (shows a vertical scroll "wheel" when there are 2+ items)
-                    ScrollView(showsIndicators: showScrollWheel) {
-                        LazyVStack(spacing: 16) {
-                            ForEach(sortedMemories) { memory in
-                                MemoryRowView(
+                    // Use List for App Store-quality scrolling behavior (still scrolls like a ScrollView)
+                    // and built-in swipe-to-delete (no custom gestures that can block scrolling).
+                    List {
+                        ForEach(sortedMemories) { memory in
+                            NavigationLink {
+                                MemoryDetailView(memory: memory)
+                            } label: {
+                                MemoryTileRow(
                                     memory: memory,
                                     primaryTextColor: primaryTextColor,
-                                    secondaryTextColor: secondaryTextColor,
-                                    onDelete: {
-                                        storageManager.deleteMemory(withId: memory.id)
-                                    }
+                                    secondaryTextColor: secondaryTextColor
                                 )
                             }
+                            .listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 16))
+                            .listRowBackground(Color.clear)
+                            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                                Button(role: .destructive) {
+                                    storageManager.deleteMemory(withId: memory.id)
+                                } label: {
+                                    Label("Delete", systemImage: "trash")
+                                }
+                            }
                         }
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 20)
                     }
-                    // Make it easy to start scrolling from anywhere in the list area
-                    .contentShape(Rectangle())
-                    .scrollIndicators(showScrollWheel ? .visible : .hidden)
-                    // Apple Music-style: briefly flash the scroll indicator when the view appears (only if it can scroll).
-                    .background(ScrollIndicatorFlasher(enabled: showScrollWheel))
+                    .listStyle(.plain)
+                    .scrollContentBackground(.hidden)
+                    .scrollIndicators(.visible)
                 }
             }
             .navigationTitle("Memories")
@@ -112,18 +115,12 @@ struct MemoriesListView: View {
     }
 }
 
-// Row view showing "then" image in Apple Music style with swipe-to-delete
-struct MemoryRowView: View {
+// Apple Music-style tile row: big square "Then" image + centered title underneath.
+// (Delete is handled by List swipeActions, so scrolling remains effortless.)
+struct MemoryTileRow: View {
     let memory: Memory
     let primaryTextColor: Color
     let secondaryTextColor: Color
-    let onDelete: () -> Void
-    
-    @State private var swipeOffset: CGFloat = 0
-    @State private var showingDetail = false
-    @State private var tileHeight: CGFloat = 0
-    
-    private let deleteButtonWidth: CGFloat = 64
     private let cornerRadius: CGFloat = 18
     
     private var thenImage: UIImage? {
@@ -131,149 +128,44 @@ struct MemoryRowView: View {
     }
     
     var body: some View {
-        ZStack(alignment: .trailing) {
-            // Delete button: completely hidden until a swipe starts
-            HStack(spacing: 0) {
-                Spacer()
-                Button {
-                    withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
-                        onDelete()
-                    }
-                } label: {
-                    VStack(spacing: 6) {
-                        Image(systemName: "trash.fill")
-                            .font(.title3)
-                            .foregroundColor(.white)
-                        Text("Delete")
-                            .font(.system(size: 11, weight: .medium))
-                            .foregroundColor(.white)
-                    }
-                    .frame(width: deleteButtonWidth)
-                    .frame(height: max(0, tileHeight.isFinite ? tileHeight : 0))
-                    .background(
-                        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                            .fill(Color.red)
-                    )
+        VStack(spacing: 10) {
+            ZStack {
+                if let thenImage = thenImage {
+                    Image(uiImage: thenImage)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(maxWidth: .infinity)
+                        .aspectRatio(1, contentMode: .fit)
+                        .clipped()
+                } else {
+                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                        .fill(Color.gray.opacity(0.2))
+                        .aspectRatio(1, contentMode: .fit)
+                        .overlay(
+                            Image(systemName: "photo")
+                                .font(.system(size: 44))
+                                .foregroundColor(.gray.opacity(0.5))
+                        )
                 }
             }
-            .opacity(swipeOffset < 0 ? 1 : 0)
-            .allowsHitTesting(swipeOffset < 0)
+            .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+            .shadow(color: Color.black.opacity(0.18), radius: 10, x: 0, y: 6)
             
-            // Main content (Apple Music style): big square cover + centered title
-            VStack(spacing: 10) {
-                // Cover image
-                ZStack {
-                    if let thenImage = thenImage {
-                        Image(uiImage: thenImage)
-                            .resizable()
-                            .scaledToFill()
-                            .frame(maxWidth: .infinity)
-                            .aspectRatio(1, contentMode: .fit)
-                            .clipped()
-                    } else {
-                        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                            .fill(Color.gray.opacity(0.2))
-                            .aspectRatio(1, contentMode: .fit)
-                            .overlay(
-                                Image(systemName: "photo")
-                                    .font(.system(size: 44))
-                                    .foregroundColor(.gray.opacity(0.5))
-                            )
-                    }
-                }
-                .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
-                .shadow(color: Color.black.opacity(0.18), radius: 10, x: 0, y: 6)
-                .contentShape(Rectangle())
-                .onTapGesture {
-                    if swipeOffset == 0 {
-                        showingDetail = true
-                    } else {
-                        withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
-                            swipeOffset = 0
-                        }
-                    }
-                }
+            VStack(spacing: 4) {
+                Text(memory.title.isEmpty ? "Untitled Memory" : memory.title)
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundColor(primaryTextColor)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+                    .frame(maxWidth: .infinity, alignment: .center)
                 
-                VStack(spacing: 4) {
-                    Text(memory.title.isEmpty ? "Untitled Memory" : memory.title)
-                        .font(.system(size: 17, weight: .semibold))
-                        .foregroundColor(primaryTextColor)
-                        .multilineTextAlignment(.center)
-                        .lineLimit(2)
-                        .frame(maxWidth: .infinity, alignment: .center)
-                    
-                    Text(memory.date.formatted(date: .abbreviated, time: .omitted))
-                        .font(.system(size: 13))
-                        .foregroundColor(secondaryTextColor)
-                        .lineLimit(1)
-                        .frame(maxWidth: .infinity, alignment: .center)
-                }
-                .padding(.horizontal, 6)
+                Text(memory.date.formatted(date: .abbreviated, time: .omitted))
+                    .font(.system(size: 13))
+                    .foregroundColor(secondaryTextColor)
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity, alignment: .center)
             }
-            .frame(maxWidth: .infinity)
-            // Measure the tile height so the delete button always matches it (stable scrolling with many items).
-            .background(
-                GeometryReader { geo in
-                    Color.clear
-                        .onAppear { tileHeight = geo.size.height }
-                        .onChange(of: geo.size.height) { _, newValue in tileHeight = newValue }
-                }
-            )
-            .contentShape(Rectangle())
-            // Use a simultaneous gesture so vertical ScrollView scrolling stays responsive.
-            // Only engage the swipe-to-delete logic when the drag is predominantly horizontal.
-            .simultaneousGesture(
-                DragGesture(minimumDistance: 10)
-                    .onChanged { value in
-                        let dx = value.translation.width
-                        let dy = value.translation.height
-                        guard abs(dx) > abs(dy) else { return }
-                        
-                        // Swipe RIGHT -> LEFT to reveal delete on the right
-                        if dx < -10 {
-                            swipeOffset = max(dx, -deleteButtonWidth)
-                        } else if swipeOffset < 0 && dx > 0 {
-                            let newOffset = swipeOffset + dx
-                            swipeOffset = min(newOffset, 0)
-                        }
-                    }
-                    .onEnded { value in
-                        let dx = value.translation.width
-                        let dy = value.translation.height
-                        
-                        // If the user was scrolling vertically, close any open delete state and get out.
-                        guard abs(dx) > abs(dy) else {
-                            if swipeOffset < 0 {
-                                withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
-                                    swipeOffset = 0
-                                }
-                            }
-                            return
-                        }
-                        
-                        if dx < -20 {
-                            if swipeOffset < -deleteButtonWidth / 2 {
-                                withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
-                                    swipeOffset = -deleteButtonWidth
-                                }
-                            } else {
-                                withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
-                                    swipeOffset = 0
-                                }
-                            }
-                        } else if swipeOffset < 0 {
-                            withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
-                                swipeOffset = 0
-                            }
-                        }
-                    }
-            )
-            .offset(x: swipeOffset)
-            
-            NavigationLink(destination: MemoryDetailView(memory: memory), isActive: $showingDetail) {
-                EmptyView()
-            }
-            .hidden()
+            .padding(.horizontal, 6)
         }
     }
 }

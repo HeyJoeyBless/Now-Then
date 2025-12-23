@@ -54,12 +54,22 @@ struct Memory: Identifiable, Codable {
     }
     
     private func loadImageFromPath(_ path: String) -> UIImage? {
-        let imageURL = URL(fileURLWithPath: path)
+        // Support both:
+        // - Legacy absolute paths ("/var/mobile/.../Documents/then_x.jpg")
+        // - New, safer relative filenames ("then_x.jpg")
+        let imageURL: URL = {
+            if path.contains("/") {
+                return URL(fileURLWithPath: path)
+            } else {
+                let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+                return documents.appendingPathComponent(path)
+            }
+        }()
         
         // Check if file exists
-        guard FileManager.default.fileExists(atPath: path) else {
+        guard FileManager.default.fileExists(atPath: imageURL.path) else {
             #if DEBUG
-            print("⚠️ Image file does not exist at path: \(path)")
+            print("⚠️ Image file does not exist at path: \(imageURL.path)")
             #endif
             return nil
         }
@@ -69,14 +79,14 @@ struct Memory: Identifiable, Codable {
             let data = try Data(contentsOf: imageURL)
             guard let image = UIImage(data: data) else {
                 #if DEBUG
-                print("⚠️ Failed to create UIImage from data at path: \(path)")
+                print("⚠️ Failed to create UIImage from data at path: \(imageURL.path)")
                 #endif
                 return nil
             }
             return image
         } catch {
             #if DEBUG
-            print("⚠️ Error loading image from path \(path): \(error.localizedDescription)")
+            print("⚠️ Error loading image from path \(imageURL.path): \(error.localizedDescription)")
             #endif
             return nil
         }
@@ -109,7 +119,23 @@ class PersistentStorageManager: ObservableObject {
     func loadMemories() {
         if let data = UserDefaults.standard.data(forKey: memoriesKey),
            let decoded = try? JSONDecoder().decode([Memory].self, from: data) {
-            memories = decoded
+            // Migrate old absolute paths -> relative filenames for robustness.
+            var didMigrate = false
+            memories = decoded.map { memory in
+                var m = memory
+                if let p = m.thenImagePath, p.contains("/Documents/") {
+                    m.thenImagePath = URL(fileURLWithPath: p).lastPathComponent
+                    didMigrate = true
+                }
+                if let p = m.nowImagePath, p.contains("/Documents/") {
+                    m.nowImagePath = URL(fileURLWithPath: p).lastPathComponent
+                    didMigrate = true
+                }
+                return m
+            }
+            if didMigrate {
+                saveMemories()
+            }
         }
     }
     
@@ -161,16 +187,18 @@ class PersistentStorageManager: ObservableObject {
     }
     
     // MARK: - Image Storage (Improved)
-    // Save image to disk and return the file path (for Memory model)
+    // Save image to disk and return a RELATIVE filename (for Memory model).
+    // This is more robust than storing the absolute container path.
     func saveImageToPath(_ image: UIImage, forKey key: String) -> String? {
         guard let data = image.jpegData(compressionQuality: 0.8) else { return nil }
         
         let documentsPath = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-        let imageURL = documentsPath.appendingPathComponent("\(key).jpg")
+        let filename = "\(key).jpg"
+        let imageURL = documentsPath.appendingPathComponent(filename)
         
         do {
             try data.write(to: imageURL)
-            return imageURL.path
+            return filename
         } catch {
             print("Error saving image: \(error)")
             return nil
@@ -196,7 +224,14 @@ class PersistentStorageManager: ObservableObject {
     
     // Load image from disk using path
     func loadImage(fromPath path: String) -> UIImage? {
-        let imageURL = URL(fileURLWithPath: path)
+        let imageURL: URL = {
+            if path.contains("/") {
+                return URL(fileURLWithPath: path)
+            } else {
+                let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+                return documents.appendingPathComponent(path)
+            }
+        }()
         
         do {
             let data = try Data(contentsOf: imageURL)
@@ -209,7 +244,14 @@ class PersistentStorageManager: ObservableObject {
     
     // Delete image file from disk
     private func deleteImageFile(at path: String) {
-        let imageURL = URL(fileURLWithPath: path)
+        let imageURL: URL = {
+            if path.contains("/") {
+                return URL(fileURLWithPath: path)
+            } else {
+                let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+                return documents.appendingPathComponent(path)
+            }
+        }()
         try? FileManager.default.removeItem(at: imageURL)
     }
     

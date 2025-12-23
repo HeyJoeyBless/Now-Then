@@ -65,7 +65,7 @@ struct HomeView: View {
                     VStack(spacing: 24) {
                         // App Title
                         VStack(spacing: 8) {
-                            Text("Then & Now")
+                            Text("Thenly")
                                 .font(.system(size: 42, weight: .bold))
                                 .foregroundColor(primaryTextColor)
                             
@@ -260,12 +260,16 @@ struct MemoryCreatorView: View {
     }
     
     private var canSave: Bool {
-        thenImage != nil || nowImage != nil || !thenText.isEmpty || !nowText.isEmpty
+        // App Store / UX requirement: only allow saving once BOTH photos are selected.
+        thenImage != nil && nowImage != nil
     }
     
     private func saveMemory() {
-        let thenPath = thenImage.flatMap { storageManager.saveImageToPath($0, forKey: "then_\(UUID().uuidString)") }
-        let nowPath = nowImage.flatMap { storageManager.saveImageToPath($0, forKey: "now_\(UUID().uuidString)") }
+        // Safety guard: don't allow saving unless both images exist.
+        guard let thenImage, let nowImage else { return }
+        
+        let thenPath = storageManager.saveImageToPath(thenImage, forKey: "then_\(UUID().uuidString)")
+        let nowPath = storageManager.saveImageToPath(nowImage, forKey: "now_\(UUID().uuidString)")
         
         let memory = Memory(
             title: title,
